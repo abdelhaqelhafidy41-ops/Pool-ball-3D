@@ -1,7 +1,7 @@
 import type { PlayerId, PocketId, RuleProfileId } from '../game/rules/types';
 import { soundEngine } from '../game/utils/SoundEngine';
 import { useGameStore } from '../store/useGameStore';
-import { NetworkManager, resolveHttpBaseUrl } from './NetworkManager';
+import { NetworkManager, resolveConfiguredWsUrl, resolveHttpBaseUrl } from './NetworkManager';
 import { getStoredPlayerIdentity, progressionClient } from './ProgressionClient';
 import { StateSynchronizer } from './StateSynchronizer';
 import { tournamentClient } from './TournamentClient';
@@ -88,6 +88,10 @@ class MultiplayerManagerImpl {
 
   public disconnect(): void {
     this.network.disconnect();
+  }
+
+  public handleAppResumed(): void {
+    this.network.reconnectIfNeeded();
   }
 
   public reauthenticateSocketIdentity(): void {
@@ -225,7 +229,7 @@ class MultiplayerManagerImpl {
     store.setSpectatableMatchesLoading(true);
     try {
       const loc = typeof window !== 'undefined' ? window.location : undefined;
-      const baseUrl = resolveHttpBaseUrl(import.meta.env?.VITE_WS_URL, loc);
+      const baseUrl = resolveHttpBaseUrl(resolveConfiguredWsUrl(import.meta.env?.VITE_WS_URL), loc);
       const url = new URL(`${baseUrl || (loc ? `${loc.protocol}//${loc.host}` : 'http://127.0.0.1:8787')}/api/spectate/matches`);
       if (filters?.matchType && filters.matchType !== 'all') {
         url.searchParams.set('matchType', filters.matchType);
@@ -262,7 +266,7 @@ class MultiplayerManagerImpl {
     const identity = getStoredPlayerIdentity();
     try {
       const loc = typeof window !== 'undefined' ? window.location : undefined;
-      const baseUrl = resolveHttpBaseUrl(import.meta.env?.VITE_WS_URL, loc);
+      const baseUrl = resolveHttpBaseUrl(resolveConfiguredWsUrl(import.meta.env?.VITE_WS_URL), loc);
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (identity?.playerToken) {
         headers.Authorization = `Bearer ${identity.playerToken}`;
@@ -336,7 +340,7 @@ class MultiplayerManagerImpl {
       this.network.send({ type: 'room:leave' });
       try {
         const loc = typeof window !== 'undefined' ? window.location : undefined;
-        const baseUrl = resolveHttpBaseUrl(import.meta.env?.VITE_WS_URL, loc);
+        const baseUrl = resolveHttpBaseUrl(resolveConfiguredWsUrl(import.meta.env?.VITE_WS_URL), loc);
         void fetch(`${baseUrl}/api/spectate/leave`, {
           method: 'POST',
           headers: {
@@ -488,7 +492,7 @@ class MultiplayerManagerImpl {
   public async fetchOnlineHistory(): Promise<MatchHistoryRecord[]> {
     try {
       const loc = typeof window !== 'undefined' ? window.location : undefined;
-      const baseUrl = resolveHttpBaseUrl(import.meta.env?.VITE_WS_URL, loc);
+      const baseUrl = resolveHttpBaseUrl(resolveConfiguredWsUrl(import.meta.env?.VITE_WS_URL), loc);
       const res = await fetch(`${baseUrl}/api/online/history`);
       if (!res.ok) return [];
       const json = (await res.json()) as { history?: MatchHistoryRecord[] };

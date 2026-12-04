@@ -2684,4 +2684,10 @@ export const ar: TranslationSchema = {
     unableEnterRoom: 'تعذر دخول غرفة المباراة.',
     unableEnterMatchRoom: 'تعذر دخول غرفة مباراة البطولة.',
   },
+  androidExit: {
+    title: 'هل تريد الخروج من اللعبة؟',
+    message: 'هل تريد إغلاق تطبيق ULTIMATE POOL 3D؟',
+    stayButton: 'البقاء',
+    exitButton: 'خروج',
+  },
 };

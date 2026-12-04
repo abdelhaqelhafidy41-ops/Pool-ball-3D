@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ULTIMATE POOL 3D</string>
+    <string name="title_activity_main">ULTIMATE POOL 3D</string>
+    <string name="package_name">com.ultimatepool3d.game</string>
+    <string name="custom_url_scheme">com.ultimatepool3d.game</string>
+</resources>

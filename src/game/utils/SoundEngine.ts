@@ -236,6 +236,28 @@ class SoundEngine {
     }
   }
 
+  public pauseForBackground() {
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  public resumeFromBackground() {
+    if (!this.ctx || !this.gestureUnlocked) return;
+    const gains = computeAudioBusGains(this.getCurrentSettings());
+    if (gains.master <= 0 && gains.sfx <= 0 && gains.music <= 0) return;
+    if (this.ctx.state === 'suspended') {
+      this.ctx
+        .resume()
+        .then(() => {
+          this.syncBusGains();
+        })
+        .catch(() => {});
+    } else {
+      this.syncBusGains();
+    }
+  }
+
   public getEffectiveGains(): ComputedAudioBusGains {
     return computeAudioBusGains(this.getCurrentSettings());
   }

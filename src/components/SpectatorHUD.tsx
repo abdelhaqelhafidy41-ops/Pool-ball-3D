@@ -249,7 +249,7 @@ export function SpectatorHUD({ onToggleFullscreen, onEnterReplay }: SpectatorHUD
   return (
     <div
       data-testid="spectator-hud"
-      className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-2.5 sm:p-4"
+      className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between safe-area-hud"
     >
       {/* Top Broadcast Row */}
       <div className="flex flex-wrap items-start justify-between gap-2">

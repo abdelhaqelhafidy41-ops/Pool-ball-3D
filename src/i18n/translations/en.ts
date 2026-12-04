@@ -2649,4 +2649,10 @@ export const en: TranslationSchema = {
     unableEnterRoom: 'Unable to join match room.',
     unableEnterMatchRoom: 'Unable to join tournament match room.',
   },
+  androidExit: {
+    title: 'Exit Game?',
+    message: 'Do you want to exit ULTIMATE POOL 3D?',
+    stayButton: 'Stay',
+    exitButton: 'Exit App',
+  },
 };

@@ -274,7 +274,7 @@ export function ReplayOverlay({
   return (
     <div
       data-testid="replay-overlay"
-      className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between gap-2 p-2.5 sm:p-4 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between gap-2 safe-area-hud overflow-hidden"
     >
       {/* Top Broadcast Header: Shot Nav, Camera Modes, Match Scoreboard, Exit */}
       <div className="flex flex-wrap items-start justify-between gap-2 shrink-0">

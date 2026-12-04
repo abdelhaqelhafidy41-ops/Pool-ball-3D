@@ -12,7 +12,7 @@ import type {
   PlayerModerationStatus,
   PlayerSeasonStanding,
 } from './shared/ranked';
-import { resolveHttpBaseUrl } from './NetworkManager';
+import { resolveConfiguredWsUrl, resolveHttpBaseUrl } from './NetworkManager';
 import { useGameStore } from '../store/useGameStore';
 
 const IDENTITY_STORAGE_KEY = 'ultimate_pool_3d_player_identity_v1';
@@ -67,7 +67,7 @@ export function clearStoredPlayerIdentity(): void {
 
 export function resolveProgressionApiBase(): string {
   const loc = typeof window !== 'undefined' ? window.location : undefined;
-  return resolveHttpBaseUrl(import.meta.env?.VITE_WS_URL, loc);
+  return resolveHttpBaseUrl(resolveConfiguredWsUrl(import.meta.env?.VITE_WS_URL), loc);
 }
 
 export interface ApiResult<T> {

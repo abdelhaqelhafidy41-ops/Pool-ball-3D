@@ -3,12 +3,18 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-function resolveBasePath(): string {
+function resolveBasePath(mode: string): string {
   const explicit = (process.env.VITE_BASE_PATH ?? '').trim();
   if (explicit) {
-    if (explicit === '/') return '/';
+    if (explicit === '/' || explicit === './' || explicit === '.') {
+      return explicit === '.' ? './' : explicit;
+    }
     const withLeading = explicit.startsWith('/') ? explicit : `/${explicit}`;
     return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+  }
+
+  if (mode === 'android' || process.env.CAPACITOR_PLATFORM === 'android') {
+    return '/';
   }
 
   const ghRepo = (process.env.GITHUB_REPOSITORY ?? '').trim();
@@ -22,9 +28,9 @@ function resolveBasePath(): string {
   return '/';
 }
 
-export default defineConfig(({command}) => {
+export default defineConfig(({command, mode}) => {
   return {
-    base: command === 'build' ? resolveBasePath() : '/',
+    base: command === 'build' ? resolveBasePath(mode) : '/',
     plugins: [react(), tailwindcss()],
     worker: {
       format: 'es',

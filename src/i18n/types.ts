@@ -2264,4 +2264,10 @@ export interface TranslationSchema {
     unableEnterRoom: string;
     unableEnterMatchRoom: string;
   };
+  androidExit: {
+    title: string;
+    message: string;
+    stayButton: string;
+    exitButton: string;
+  };
 }

@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import type {
   ClientToServerMessage,
   ConnectionState,
@@ -12,6 +13,25 @@ import {
 const SESSION_ID_KEY = 'ultimate_pool_ws_session_id';
 const RECONNECT_TOKEN_KEY = 'ultimate_pool_ws_reconnect_token';
 const CONNECT_TIMEOUT_MS = 10000;
+export const DEFAULT_PRODUCTION_WS_URL = 'wss://pool-ball-3d.abdelhaq-elhafidy-41.workers.dev/ws';
+
+export function isCapacitorNativePlatform(): boolean {
+  try {
+    return Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
+
+export function resolveConfiguredWsUrl(envWsUrl?: string): string | undefined {
+  const configured = (envWsUrl ?? '').trim();
+  if (configured) return configured;
+  const metaEnv = (import.meta as { env?: Record<string, string | undefined> }).env;
+  if (metaEnv?.MODE === 'android' || isCapacitorNativePlatform()) {
+    return DEFAULT_PRODUCTION_WS_URL;
+  }
+  return undefined;
+}
 
 export interface NetworkManagerListeners {
   onConnectionChange: (state: ConnectionState) => void;
@@ -240,6 +260,49 @@ export class NetworkManager {
     if (this.activeRoomId) {
       this.connectRoomSocket(this.activeRoomId);
     }
+    this.recomputeConnectionState();
+  }
+
+  public reconnectIfNeeded(): void {
+    if (this.intentionallyClosed) return;
+
+    if (
+      !this.lobbyWs ||
+      (this.lobbyWs.readyState !== WebSocket.OPEN &&
+        this.lobbyWs.readyState !== WebSocket.CONNECTING)
+    ) {
+      this.lobbyReconnectAttempts = 0;
+      this.clearTimer(this.lobbyReconnectTimer);
+      this.lobbyReconnectTimer = null;
+      this.connectLobbySocket();
+    } else if (this.lobbyWs.readyState === WebSocket.OPEN && this.lobbyHandshakeReady) {
+      this.sendRaw(this.lobbyWs, {
+        type: 'ping',
+        clientTimeMs: Date.now(),
+        latencyMs: this.lastLatencyMs,
+      });
+    }
+
+    if (this.activeRoomId) {
+      if (
+        !this.roomWs ||
+        (this.roomWs.readyState !== WebSocket.OPEN &&
+          this.roomWs.readyState !== WebSocket.CONNECTING)
+      ) {
+        this.roomReconnectAttempts = 0;
+        this.clearTimer(this.roomReconnectTimer);
+        this.roomReconnectTimer = null;
+        this.connectRoomSocket(this.activeRoomId);
+      } else if (this.roomWs.readyState === WebSocket.OPEN && this.roomHandshakeReady) {
+        this.sendRaw(this.roomWs, {
+          type: 'ping',
+          clientTimeMs: Date.now(),
+          latencyMs: this.lastLatencyMs,
+        });
+        this.sendRaw(this.roomWs, { type: 'game:request_sync' });
+      }
+    }
+
     this.recomputeConnectionState();
   }
 
@@ -626,7 +689,7 @@ export class NetworkManager {
 
   private buildWebSocketUrl(roomId: string | null = null): string {
     const loc = typeof window !== 'undefined' ? window.location : undefined;
-    const base = resolveWebSocketUrl(import.meta.env?.VITE_WS_URL, loc);
+    const base = resolveWebSocketUrl(resolveConfiguredWsUrl(import.meta.env?.VITE_WS_URL), loc);
     if (!roomId) return base;
     try {
       const parsed = new URL(base);

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { GameCanvas, type PoolSceneActions } from './components/GameCanvas';
 import { GameHUD } from './components/GameHUD';
 import { InviteNotificationBanner } from './components/InviteNotificationBanner';
@@ -23,6 +24,12 @@ import { economyClient } from './multiplayer/EconomyClient';
 import { multiplayerManager } from './multiplayer/MultiplayerManager';
 import { progressionClient } from './multiplayer/ProgressionClient';
 import { socialClient } from './multiplayer/SocialClient';
+import {
+  exitAndroidApp,
+  isNativeAndroid,
+  setNativeImmersiveFullscreen,
+  setupAndroidAppBridge,
+} from './platform/androidBridge';
 import { useGameStore } from './store/useGameStore';
 import { useTranslation } from './i18n';
 
@@ -30,29 +37,55 @@ export default function App() {
   const { t } = useTranslation();
   const actionsRef = useRef<PoolSceneActions | null>(null);
   const spectateLinkHandledRef = useRef(false);
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const exitConfirmOpenRef = useRef(false);
+  exitConfirmOpenRef.current = exitConfirmOpen;
+
+  const screen = useGameStore((s) => s.screen);
   const setIsFullscreen = useGameStore((s) => s.setIsFullscreen);
   const setScreen = useGameStore((s) => s.setScreen);
   const ownPlayerId = useGameStore((s) => s.ownProfile?.playerId ?? null);
 
   const handleToggleFullscreen = useCallback(() => {
     soundEngine.playUiClick();
+    if (isNativeAndroid()) {
+      const next = !useGameStore.getState().isFullscreen;
+      setIsFullscreen(next);
+      void setNativeImmersiveFullscreen(next);
+      return;
+    }
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen?.().catch(() => {});
     } else {
       document.exitFullscreen?.().catch(() => {});
     }
-  }, []);
+  }, [setIsFullscreen]);
 
   useEffect(() => {
     const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      if (!isNativeAndroid()) {
+        setIsFullscreen(Boolean(document.fullscreenElement));
+      }
     };
     document.addEventListener('fullscreenchange', onFsChange);
+    const cleanupAndroidBridge = setupAndroidAppBridge({
+      getExitConfirmOpen: () => exitConfirmOpenRef.current,
+      setExitConfirmOpen,
+      exitReplay: () => actionsRef.current?.exitReplay(),
+    });
     return () => {
       document.removeEventListener('fullscreenchange', onFsChange);
+      cleanupAndroidBridge();
       soundEngine.dispose();
     };
   }, [setIsFullscreen]);
+
+  useEffect(() => {
+    if (!isNativeAndroid()) return;
+    const immersive = screen === 'playing';
+    setIsFullscreen(immersive);
+    void setNativeImmersiveFullscreen(immersive);
+  }, [screen, setIsFullscreen]);
 
   useEffect(() => {
     if (!ownPlayerId) {
@@ -265,6 +298,14 @@ export default function App() {
         <BattlePassModal />
         <InviteNotificationBanner />
         <ProgressionToastBanner />
+        <ExitConfirmModal
+          open={exitConfirmOpen}
+          onStay={() => setExitConfirmOpen(false)}
+          onConfirmExit={() => {
+            setExitConfirmOpen(false);
+            exitAndroidApp();
+          }}
+        />
       </main>
     </ErrorBoundary>
   );

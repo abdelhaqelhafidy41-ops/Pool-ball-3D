@@ -164,7 +164,7 @@ export function GameHUD({
   };
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-2.5 sm:p-4">
+    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between safe-area-hud">
       {/* Top Perimeter Bar: Home/Menu + Authoritative 8-Ball Scoreboard + Utilities */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         {/* Top-Left Brand & Menu Return */}

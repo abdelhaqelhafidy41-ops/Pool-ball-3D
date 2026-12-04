@@ -230,6 +230,7 @@ export class PoolScene {
       if (!this.isSoftwareGl) {
         this.renderer.compile(this.scene, this.cameraController.camera);
       }
+      this.scheduleResize();
       useGameStore.getState().setWebglStatus(this.isSoftwareGl ? 'software' : 'active');
     };
     this.init(onToggleFullscreen);
@@ -773,8 +774,10 @@ export class PoolScene {
         this.renderer.compile(this.scene, this.cameraController.camera);
       }
 
-      // 11. Resize listeners (ResizeObserver deferred to rAF to avoid resize-loop notifications)
+      // 11. Resize & orientation listeners (ResizeObserver deferred to rAF to avoid resize-loop notifications)
       window.addEventListener('resize', this.onObserverResizeBound);
+      window.addEventListener('orientationchange', this.onObserverResizeBound);
+      window.visualViewport?.addEventListener('resize', this.onObserverResizeBound);
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObserver = new ResizeObserver(this.onObserverResizeBound);
         this.resizeObserver.observe(this.container);
@@ -2581,6 +2584,8 @@ export class PoolScene {
     clearTimeout(this.frameId);
 
     window.removeEventListener('resize', this.onObserverResizeBound);
+    window.removeEventListener('orientationchange', this.onObserverResizeBound);
+    window.visualViewport?.removeEventListener('resize', this.onObserverResizeBound);
     window.removeEventListener('pointermove', this.onCanvasPointerMoveBound);
     window.removeEventListener('pointerup', this.onCanvasPointerUpBound);
     window.removeEventListener('pointercancel', this.onCanvasPointerUpBound);
